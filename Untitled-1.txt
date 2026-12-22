@@ -1,0 +1,8 @@
+https://github.com/NGOUILLE/PROJETMANAGER.git
+
+cd C:\Users\DELL\Desktop\PROJETMANAGER
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+git remote add origin https://github.com/NGOUILLE/PROJETMANAGER.git
+git remote -v
+git push -u origin main
