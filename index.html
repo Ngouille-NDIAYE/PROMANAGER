@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>ProManager V3</title>
+</head>
+<body>
+
+    <h1>Bienvenue sur ProManager V3</h1>
+    <h2>Liste des demandes</h2>
+
+    <button id="charger">Actualiser</button>
+    <p id="info"></p>
+    <ul id="liste"></ul>
+
+    <script>
+        async function chargerDemandes() {
+            const liste = document.getElementById("liste");
+            const info = document.getElementById("info");
+
+            liste.replaceChildren();
+            info.textContent = "Chargement...";
+
+            try {
+                const reponse = await fetch("/demandes");
+
+                if (!reponse.ok) {
+                    throw new Error("HTTP " + reponse.status);
+                }
+
+                const demandes = await reponse.json();
+
+                demandes.forEach(d => {
+                    const li = document.createElement("li");
+                    li.textContent =
+                        "#" + d.id + " - " + d.titre + " - " + d.statut;
+                    liste.appendChild(li);
+                });
+
+                info.textContent = demandes.length + " demande(s)";
+            } catch (erreur) {
+                info.textContent = "Erreur : " + erreur.message;
+            }
+        }
+
+        document.getElementById("charger")
+            .addEventListener("click", chargerDemandes);
+
+        chargerDemandes();
+    </script>
+
+</body>
+</html>
