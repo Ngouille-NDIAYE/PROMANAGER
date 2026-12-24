@@ -188,7 +188,79 @@ def consulter(numero: int) -> Lecture:
         except ValueError as exc:
             raise erreur(exc) from exc
 
-
 # =====================================================
 # CREER UNE DEMANDE
-# ===
+# =====================================================
+
+@app.post("/demandes", status_code=201)
+def creer(donnees: Creation) -> Lecture:
+    with closing(ouvrir()) as db:
+        depot = DepotDemandes(db)
+
+        try:
+            demandeur = depot.utilisateur(donnees.demandeur_id)
+
+            demande = depot.creer(
+                donnees.titre,
+                demandeur,
+                donnees.priorite
+            )
+
+            return vue(demande)
+
+        except ValueError as exc:
+            raise erreur(exc) from exc
+
+
+# =====================================================
+# AFFECTER UNE DEMANDE
+# =====================================================
+
+@app.put("/demandes/{numero}/affecter")
+def affecter(numero: int, donnees: Affectation) -> Lecture:
+    with closing(ouvrir()) as db:
+        depot = DepotDemandes(db)
+
+        try:
+            responsable = depot.utilisateur(donnees.responsable_id)
+
+            depot.affecter(numero, responsable)
+
+            return vue(depot.obtenir(numero))
+
+        except ValueError as exc:
+            raise erreur(exc) from exc
+
+
+# =====================================================
+# CLOTURER UNE DEMANDE
+# =====================================================
+
+@app.put("/demandes/{numero}/cloturer")
+def cloturer(numero: int) -> Lecture:
+    with closing(ouvrir()) as db:
+        depot = DepotDemandes(db)
+
+        try:
+            depot.cloturer(numero)
+
+            return vue(depot.obtenir(numero))
+
+        except ValueError as exc:
+            raise erreur(exc) from exc
+
+
+# =====================================================
+# SUPPRIMER UNE DEMANDE
+# =====================================================
+
+@app.delete("/demandes/{numero}", status_code=204)
+def supprimer(numero: int):
+    with closing(ouvrir()) as db:
+        depot = DepotDemandes(db)
+
+        try:
+            depot.supprimer(numero)
+
+        except ValueError as exc:
+            raise erreur(exc) from exc
