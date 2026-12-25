@@ -1,79 +1,103 @@
-# ProManager V2 - SQLite
+# ProManager V3 — Module 4
 
-## Présentation
+Application de gestion des demandes avec FastAPI, SQLite, une console et une page de suivi.
 
-ProManager est une application Python de gestion des demandes.
+## Installation
 
-Ce projet a été réalisé dans le cadre du cours
-de Programmation avancée avec Python en Master 2
-à MIT University Dakar.
+Depuis le dossier racine, sous PowerShell
 
-Responsable du cours : Dr Lamine YADE.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install "fastapi>=0.115,<1" "pydantic>=2,<3" uvicorn
+```
 
-## Fonctionnalités
+Python 3.10 ou supérieur est nécessaire. Si l’environnement existe déjà, activez-le sans le recréer.
 
-L'application permet de :
+## Démarrage
 
-- Créer une demande.
-- Lister les demandes.
-- Rechercher une demande.
-- Affecter une demande à un responsable.
-- Clôturer une demande.
-- Supprimer une demande.
-- Conserver les données dans SQLite.
+```powershell
+python -m uvicorn promanager.api:app --reload
+```
 
-## Architecture
+- Page de suivi : http://127.0.0.1:8000/
+- Documentation interactive : http://127.0.0.1:8000/docs
+- État du service : http://127.0.0.1:8000/sante
 
-Le projet contient les fichiers suivants :
+La base `promanager.sqlite3` est initialisée à la racine si nécessaire. La console utilise la même base
 
-- modeles.py : classes Utilisateur et Demande.
-- base.py : connexion et initialisation SQLite.
-- depot.py : opérations sur la base de données.
-- console.py : interface utilisateur.
-
-## Technologies
-
-- Python 3
-- SQLite
-- Git
-- Visual Studio Code
-
-## Lancement
-
-Depuis le dossier principal PROMANAGER :
-
+```powershell
 python -m promanager.console
+```
 
-## Base de données
+La variable facultative `PROMANAGER_DB` permet de choisir un autre fichier SQLite.
 
-Les données sont enregistrées dans :
+## Fichiers
 
-promanager.sqlite3
+- `promanager/base.py` ouvre et initialise SQLite.
+- `promanager/modeles.py` contient les règles métier de Demande et Utilisateur.
+- `promanager/depot.py` lit et enregistre les demandes.
+- `promanager/api.py` expose les routes HTTP et valide les entrées.
+- `promanager/index.html` affiche la liste et permet son actualisation.
+- `promanager/console.py` propose les opérations depuis le terminal.
+- `tests/test_module4.py` vérifie les échanges HTTP sur une base temporaire.
 
-Ce fichier est créé automatiquement au premier lancement.
+## Contrat HTTP
 
-## Vérifications effectuées
+| Méthode et chemin | Résultat |
+| --- | --- |
+| GET /demandes | Liste des demandes |
+| GET /demandes/{numero} | Consultation, 404 si absent |
+| POST /demandes | Création, 201 |
+| PUT /demandes/{numero}/responsable | Affectation avec responsable_id |
+| POST /demandes/{numero}/cloture | Clôture d’une demande en cours |
+| DELETE /demandes/{numero} | Suppression, 204 |
 
-1. Création de la demande Incident réseau.
-2. Affectation de la demande à Moussa.
-3. Passage du statut Nouvelle à En cours.
-4. Clôture de la demande.
-5. Refus de réaffectation après clôture.
-6. Création et suppression d'une demande de test.
+Exemple de corps pour la création
 
-7. Vérification de la persistance après redémarrage.
+```json
+{"titre":"Accès plateforme","demandeur_id":1,"priorite":"Haute"}
+```
 
-## Résultat
+La priorité vaut Normale par défaut. Les entrées invalides produisent 422, les éléments absents 404 et les transitions impossibles 409.
 
-La demande Incident réseau a été enregistrée
-avec le statut Clôturée et le responsable Moussa.
+## Vérifications
 
-La suppression de la demande de test a également
-été vérifiée après redémarrage.
+```powershell
+python -m unittest discover -s tests -v
+```
 
-## Limites
+Le test lance un serveur local sur un port libre, utilise une base temporaire, puis redémarre le serveur pour vérifier la persistance.
 
-L'application utilise deux utilisateurs prédéfinis :
-Awa et Moussa.
+Pour le contrôle manuel, créez une deuxième demande dans /docs, laissez-la Nouvelle, affectez-la au responsable 2 puis cliquez sur Actualiser dans la page de suivi. Le statut doit devenir En cours sans doublon.
 
-Elle fonctionne dans une console Python.
+## Choix de réalisation
+
+Les règles de transition restent dans le modèle métier afin que la console et l’API les appliquent ensemble. Chaque opération ouvre sa connexion SQLite et la ferme après usage. La page utilise les routes de la même application et recharge la liste à chaque actualisation.
+
+Les utilisateurs de démonstration sont Awa (1) et Moussa (2) lors de la création d’une base vide. Les bases existantes conservent leurs données.
+
+Les fichiers `.venv/`, `__pycache__/` et les bases SQLite de démonstration restent hors des nouveaux commits.
+
+## Résultats observés
+
+Les essais automatisés ont été exécutés sur une base temporaire.
+
+| Manipulation | Code observé | Interprétation |
+| --- | --- | --- |
+| GET /sante et /demandes | 200 | Service et liste accessibles |
+| POST valide | 201 | Demande créée |
+| GET numéro absent | 404 | Demande absente |
+| GET numéro non numérique | 422 | Paramètre invalide |
+| POST titre trop court ou priorité inconnue | 422 | Entrée refusée |
+| POST clôture avant affectation | 409 | Transition refusée |
+| PUT responsable avec utilisateur 1 | 409 | Rôle incompatible |
+| PUT responsable absent | 404 | Utilisateur absent |
+| PUT responsable 2 | 200 | Statut En cours |
+| GET après redémarrage | 200 | Affectation conservée |
+| POST clôture | 200 | Statut Clôturée |
+| POST clôture répétée | 409 | Transition refusée |
+| DELETE puis GET | 204 puis 404 | Suppression confirmée |
+| GET / | 200 | Page de suivi disponible |
+
+La [capture du suivi](docs/capture-suivi.png) montre la deuxième demande après affectation à Moussa et actualisation de la page. Elle a été réalisée dans le navigateur avec une base temporaire.

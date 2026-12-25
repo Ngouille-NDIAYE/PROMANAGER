@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProManager — Suivi des demandes</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #17324a; background: #f1f5f8; }
+    body { max-width: 850px; margin: 3rem auto; padding: 0 1rem; }
+    main { background: white; border: 1px solid #d6e1e8; border-radius: 16px; padding: 2rem; }
+    h1 { margin: .3rem 0 1rem; }
+    button { background: #16496b; color: white; border: 0; border-radius: 8px; padding: .7rem 1.1rem; font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #2899a6; outline-offset: 3px; }
+    ul { padding: 0; list-style: none; }
+    li { border-top: 1px solid #d6e1e8; padding: 1rem .2rem; }
+    #info { color: #476175; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>ProManager</p>
+    <h1>Suivi des demandes</h1>
+    <button id="charger" type="button">Actualiser</button>
+    <p id="info" role="status" aria-live="polite"></p>
+    <ul id="liste"></ul>
+  </main>
+  <script>
+    const liste = document.querySelector("#liste");
+    const info = document.querySelector("#info");
+    const bouton = document.querySelector("#charger");
+    async function charger() {
+      bouton.disabled = true;
+      liste.replaceChildren();
+      info.textContent = "Chargement…";
+      try {
+        const reponse = await fetch("/demandes");
+        if (!reponse.ok) throw new Error("HTTP " + reponse.status);
+        const demandes = await reponse.json();
+        for (const d of demandes) {
+          const ligne = document.createElement("li");
+          ligne.textContent = "#" + d.id + " — " + d.titre + " · " + d.statut
+            + (d.responsable ? " · " + d.responsable : "");
+          liste.append(ligne);
+        }
+        info.textContent = demandes.length + " demande(s)";
+      } catch (erreur) {
+        info.textContent = "Lecture impossible. " + erreur.message;
+      } finally {
+        bouton.disabled = false;
+      }
+    }
+    bouton.addEventListener("click", charger);
+    charger();
+  </script>
+</body>
+</html>
